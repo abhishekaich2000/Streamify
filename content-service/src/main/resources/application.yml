@@ -11,10 +11,34 @@ spring:
     password: ${MYSQL_DB_PASSWORD:root}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: content-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring:
+          json:
+            trusted:
+              packages: "*"
+            use:
+              type:
+                headers: false
+            value:
+              default:
+                type: java.util.HashMap
+
   jpa:
     hibernate:
       ddl-auto: update
     show-sql: true
+
+kafka:
+  topic:
+    video-uploaded: ${KAFKA_TOPIC_VIDEO_UPLOADED:video.uploaded}
+    video-encoded: ${KAFKA_TOPIC_VIDEO_ENCODED:video.encoded}
 
 server:
   port: 8081

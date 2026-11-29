@@ -86,6 +86,15 @@ public class ContentService {
         log.info("Movie is ready to play {}", movieId);
     }
 
+    public void updateVideoStatus(String movieId, VideoStatus videoStatus){
+        log.info("Updating video status for movie {}", movieId);
+        Movie movie = contentRepository.findById(movieId)
+            .orElseThrow(() -> new RuntimeException("Movie not found with id: " + movieId));
+        
+        movie.setVideoStatus(videoStatus);
+        contentRepository.save(movie);
+    }
+
     private MovieResponse convertToResponse(Movie movie) {
         MovieResponse response = new MovieResponse();
         response.setId(movie.getId());
