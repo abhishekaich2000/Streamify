@@ -41,9 +41,10 @@ public class StreamingController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping ("/{movieId}/playlist")
     public ResponseEntity<String> getSingedPlayList(
         @PathVariable String movieId,
-        @RequestParam String playlistPath
+        @RequestParam("path") String playlistPath
     ){
         String signedPlaylist = streamingService.getSignedPlaylist(movieId, playlistPath);
         return ResponseEntity.ok()

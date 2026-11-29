@@ -39,8 +39,8 @@ public class VideoUploadedEncodedEventConsumer {
         @Payload Map<String,Object> payload
     ) {
         String movieId = (String) payload.get("movieId");
-        String hlsUrl = (String) payload.get("hlsUrl");
-        boolean isSuccess = (boolean) payload.get("isSuccess");
+        String hlsUrl = (String) payload.get("hlsPlaylistUrl");
+        boolean isSuccess = Boolean.TRUE.equals(payload.get("success"));
 
         if(isSuccess){
             contentService.updateHlsUrl(movieId, hlsUrl);

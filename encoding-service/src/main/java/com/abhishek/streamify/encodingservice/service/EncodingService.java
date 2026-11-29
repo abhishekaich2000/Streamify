@@ -8,6 +8,7 @@ import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -29,7 +30,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 public class EncodingService {
 
     private final S3Client s3Client;
-    private final KafkaTemplate<String, VideoEncodedEvent> kafkaTemplate;;
+    private final KafkaTemplate<String, VideoEncodedEvent> kafkaTemplate;
 
     @Value("${aws.s3.bucket-name}")
     private String bucketName;
@@ -44,7 +45,7 @@ public class EncodingService {
     private String videoEncodedTopic;
 
     private static final List<int[]> VIDEO_QUALITIES = Arrays.asList(
-        new int[]{1920,5000,1080},  // 1080p- 500k bitrate
+        new int[]{1920,5000,1080},  // 1080p- 5000k bitrate
         new int[]{1280,2800,720},   // 720p- 2800k bitrate
         new int[]{640,1000,360},    // 360p- 100k bitrate
         new int[]{320,500,240}     // 240p- 50k bitrate
@@ -61,7 +62,7 @@ public class EncodingService {
             Files.createDirectories(Paths.get(jobPath + "/encoded"));
         
             
-            String localVideoPath = jobPath + "/" + "/rawVideo.mp4";
+            String localVideoPath = jobPath + "/rawVideo.mp4";
 
             downloadVideoFromS3(videoUploadedEvent.getVideoKey(), localVideoPath);
             
@@ -70,15 +71,15 @@ public class EncodingService {
                 int bitrate = quality[1];
                 int height = quality[2];
 
-                String encodedVideoPath = jobPath + "/encoded/" + width + "p.mp4";
+                String encodedVideoPath = jobPath + "/encoded/" + height + "p";
                 Files.createDirectories(Paths.get(encodedVideoPath));
 
                 encodeToHLS(localVideoPath, encodedVideoPath, width, height, bitrate);
                 
-                log.info("Encoded video to {}p with bitrate {}k", width, bitrate);
+                log.info("Encoded video to {}p with bitrate {}k", height, bitrate);
             }
 
-            String playlistPath = jobPath + "/encoded/playlist.m3u8";
+            String playlistPath = jobPath + "/encoded/master.m3u8";
             generatePlaylist(playlistPath);
             log.info("Generated playlist: {}", playlistPath);
 
@@ -161,10 +162,7 @@ public class EncodingService {
         playlist.append("#EXTM3U\n");
         playlist.append("#EXT-X-VERSION:3\n");
 
-        int [][] qualities = {{1920,5000,1080},{1280,2800,720}, 
-            {640,1000,360}, {320,500,240}};
-        
-        for(int[] quality : qualities){
+        for(int[] quality : VIDEO_QUALITIES){
             int width = quality[0];
             int bitrate = quality[1];
             int height = quality[2];
@@ -183,22 +181,15 @@ public class EncodingService {
     }
 
     private void uploadEncodedVideoToS3(String localDirectory, String s3Prefix) throws IOException {
-        File directory = new File(localDirectory);
-        uploadDirectoryToS3(directory, s3Prefix);
-    }
-    
-    private void uploadDirectoryToS3(File directory, String s3Prefix) throws IOException {
-        for(File file : directory.listFiles()){
-            if(file.isDirectory()){
-                uploadDirectoryToS3(file, s3Prefix + file.getName() + "/");
-            }else{
-                String relativePath = file.getAbsolutePath()
-                    .substring(basePath.length()+1)
-                    .replace("\\", "/");
-                
+        Path root = Paths.get(localDirectory);
+
+        try (Stream<Path> files = Files.walk(root)) {
+            for (Path file : (Iterable<Path>) files.filter(Files::isRegularFile)::iterator) {
+                // key = prefix + path relative to the encoded folder, e.g. encoded/<id>/1080p/playlist.m3u8
+                String relativePath = root.relativize(file).toString().replace("\\", "/");
                 String s3Key = s3Prefix + relativePath;
 
-                String contentType = file.getName().endsWith(".m3u8") ? 
+                String contentType = relativePath.endsWith(".m3u8") ?
                     "application/x-mpegURL" : "video/MP2T";
 
                 PutObjectRequest putObjectRequest = PutObjectRequest.builder()
