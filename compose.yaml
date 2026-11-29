@@ -1,5 +1,9 @@
+# Shared local-development infrastructure for all Streamify services.
+# Start:  docker compose up -d
+# Stop:   docker compose down        (add -v to also delete data volumes)
+
 services:
-  broker:
+  kafka:
     image: apache/kafka:4.4.0
     container_name: broker
     ports:
@@ -17,3 +21,26 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_NUM_PARTITIONS: 3
+
+  redis:
+    image: redis:8.8.4
+    container_name: streamify-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  mysql:
+    image: mysql:8.4
+    container_name: content-service-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_DB_PASSWORD:-root}
+      MYSQL_DATABASE: content_service
+    ports:
+      - "3307:3306"
+    volumes:
+      - content-service-mysql-data:/var/lib/mysql
+
+volumes:
+  redis-data:
+  content-service-mysql-data:
