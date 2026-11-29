@@ -13,7 +13,7 @@ public class VideoEncodedEvent {
 
     private String movieId;
     private String hlsPlaylistUrl;
-    private String masterPlaylistUrl;
+    private String masterPlaylistKey;
     private boolean isSuccess;
     private String errorMessage;
 }

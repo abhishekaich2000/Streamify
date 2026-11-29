@@ -94,7 +94,7 @@ public class EncodingService {
             VideoEncodedEvent event = new VideoEncodedEvent(
                 videoUploadedEvent.getMovieId(),
                 hlsUrl,
-                hlsUrl,
+                masterPlayListKey,
                 true,
                 null
             );

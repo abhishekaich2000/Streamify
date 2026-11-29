@@ -27,7 +27,7 @@ public class VideoEncodedEventConumer {
 
         if(event.isSuccess()){
             String cacheKey = MASTER_PLAYLIST_KEY_PREFIX + event.getMovieId();
-            redisTemplate.opsForValue().set(cacheKey, event.getMasterPlaylistUrl());
+            redisTemplate.opsForValue().set(cacheKey, event.getMasterPlaylistKey());
             log.info("Stored master playlist URL for movieId: {} in cache", event.getMovieId());
         }else{
             log.error("Failed to encode video for movieId: {}, error: {}", event.getMovieId(), event.getErrorMessage());
