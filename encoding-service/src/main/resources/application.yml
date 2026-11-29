@@ -16,16 +16,22 @@ spring:
     properties:
         spring:
             json:
-            trusted-packages: "*"
-            use:
-                type:
-                    headers: false
+                trusted:
+                    packages: "*"
+                use:
+                    type:
+                        headers: false
                 value:
                     default:
                         type: com.abhishek.streamify.encodingservice.event.VideoUploadedEvent
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+kafka:
+  topic:
+    video-uploaded: ${KAFKA_TOPIC_VIDEO_UPLOADED:video.uploaded}
+    video-encoded: ${KAFKA_TOPIC_VIDEO_ENCODED:video.encoded}
 
 aws:
   access-key: ${AWS_ACCESS_KEY}

@@ -16,7 +16,7 @@ public class VideoEventConsumer {
     private final EncodingService encodingService;
 
     @KafkaListener (
-        topics = "video.uploaded",
+        topics = "${kafka.topic.video-uploaded}",
         groupId = "encoding-service-group"
     )
     public void consumeVideoUploadEvent(VideoUploadedEvent videoUploadedEvent) {

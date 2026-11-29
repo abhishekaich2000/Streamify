@@ -8,7 +8,6 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.abhishek.streamify.videoservice.config.KafkaConfig;
 import com.abhishek.streamify.videoservice.event.VideoUploadedEvent;
 
 import lombok.RequiredArgsConstructor;
@@ -24,6 +23,9 @@ public class VideoService {
 
     private final S3Client s3Client;
     private final KafkaTemplate<String, VideoUploadedEvent> kafkaTemplate;
+
+    @Value("${kafka.topic.video-uploaded}")
+    private String videoUploadedTopic;
 
     @Value("${aws.s3.bucket-name}")
     private String bucketName;
@@ -54,7 +56,7 @@ public class VideoService {
             String.valueOf(file.getSize())
         );
         
-        kafkaTemplate.send(KafkaConfig.VIDEO_UPLOADED_TOPIC, movieId, event);
+        kafkaTemplate.send(videoUploadedTopic, movieId, event);
         log.info("Video uploaded event sent to Kafka topic for movieId: {}  ", movieId);
 
         return videoKey;

@@ -16,6 +16,11 @@ spring:
       max-file-size: 2GB
       max-request-size: 2GB
 
+kafka:
+  topic:
+    video-uploaded: ${KAFKA_TOPIC_VIDEO_UPLOADED:video.uploaded}
+    video-encoded: ${KAFKA_TOPIC_VIDEO_ENCODED:video.encoded}
+
 aws:
   access-key: ${AWS_ACCESS_KEY}
   secret-key: ${AWS_SECRET_KEY}

@@ -40,7 +40,8 @@ public class EncodingService {
     @Value("${encoding.base-path}")
     private String basePath;
 
-    private static final String VIDEO_ENCODING_TOPIC = "video.encoded";
+    @Value("${kafka.topic.video-encoded}")
+    private String videoEncodedTopic;
 
     private static final List<int[]> VIDEO_QUALITIES = Arrays.asList(
         new int[]{1920,5000,1080},  // 1080p- 500k bitrate
@@ -96,7 +97,7 @@ public class EncodingService {
                 true,
                 null
             );
-            kafkaTemplate.send(VIDEO_ENCODING_TOPIC, videoUploadedEvent.getMovieId(), event);
+            kafkaTemplate.send(videoEncodedTopic, videoUploadedEvent.getMovieId(), event);
             
             log.info("Video encoded event sent to Kafka for movie: {}", videoUploadedEvent.getMovieId());
         }catch(Exception e){
@@ -108,7 +109,7 @@ public class EncodingService {
                 false,
                 e.getMessage()
             );
-            kafkaTemplate.send(VIDEO_ENCODING_TOPIC, videoUploadedEvent.getMovieId(), event);
+            kafkaTemplate.send(videoEncodedTopic, videoUploadedEvent.getMovieId(), event);
             log.error("Video encoded event sent to Kafka for movie: {}", videoUploadedEvent.getMovieId());
         }finally{
             cleanupPaths(jobPath);
