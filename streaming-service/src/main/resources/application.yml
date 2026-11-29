@@ -9,7 +9,7 @@ spring:
     data:
         redis:
             host: localhost
-            port: 6379
+            port: ${REDIS_PORT:6380}
 
     kafka:
         bootstrap-servers: localhost:9092
@@ -30,6 +30,9 @@ spring:
                         default:
                             type: com.abhishek.streamify.streamingservice.event.VideoEncodedEvent
 
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
 
 kafka:
   topic:
