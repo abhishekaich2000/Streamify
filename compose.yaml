@@ -61,7 +61,10 @@ services:
       - GF_SECURITY_ADMIN_PASSWORD=admin
     depends_on:
       - prometheus
+    volumes:
+      - grafana-data:/var/lib/grafana
 
 volumes:
   redis-data:
   content-service-mysql-data:
+  grafana-data:
