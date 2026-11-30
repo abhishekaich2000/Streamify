@@ -32,8 +32,11 @@ management:
   endpoints:
     web:
       exposure:
-        include: health, info
+        include: health, info, prometheus
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
        
 server:
-  port: 8082
+  port: 8085
