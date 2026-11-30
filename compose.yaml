@@ -48,6 +48,7 @@ services:
       - "9090:9090"
     volumes:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus-data:/prometheus
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
@@ -68,3 +69,4 @@ volumes:
   redis-data:
   content-service-mysql-data:
   grafana-data:
+  prometheus-data:
