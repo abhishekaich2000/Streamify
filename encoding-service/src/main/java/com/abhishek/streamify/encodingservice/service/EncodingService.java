@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
+import org.apache.kafka.common.utils.Utils.ThrowingRunnable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
@@ -17,6 +18,8 @@ import org.springframework.stereotype.Service;
 import com.abhishek.streamify.encodingservice.event.VideoEncodedEvent;
 import com.abhishek.streamify.encodingservice.event.VideoUploadedEvent;
 
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -31,6 +34,7 @@ public class EncodingService {
 
     private final S3Client s3Client;
     private final KafkaTemplate<String, VideoEncodedEvent> kafkaTemplate;
+    private final MeterRegistry meterRegistry;
 
     @Value("${aws.s3.bucket-name}")
     private String bucketName;
@@ -64,7 +68,7 @@ public class EncodingService {
             
             String localVideoPath = jobPath + "/rawVideo.mp4";
 
-            downloadVideoFromS3(videoUploadedEvent.getVideoKey(), localVideoPath);
+            addMetric("download_from_s3", "all", () -> downloadVideoFromS3(videoUploadedEvent.getVideoKey(), localVideoPath));
             
             for(int[] quality : VIDEO_QUALITIES){
                 int width = quality[0];
@@ -74,7 +78,7 @@ public class EncodingService {
                 String encodedVideoPath = jobPath + "/encoded/" + height + "p";
                 Files.createDirectories(Paths.get(encodedVideoPath));
 
-                encodeToHLS(localVideoPath, encodedVideoPath, width, height, bitrate);
+                addMetric("ffmpeg_encode", height + "p", () -> encodeToHLS(localVideoPath, encodedVideoPath, width, height, bitrate));
                 
                 log.info("Encoded video to {}p with bitrate {}k", height, bitrate);
             }
@@ -84,7 +88,7 @@ public class EncodingService {
             log.info("Generated playlist: {}", playlistPath);
 
             String encodedPrefix = "encoded/" + videoUploadedEvent.getMovieId() + "/";
-            uploadEncodedVideoToS3( jobPath + "/encoded" , encodedPrefix);
+            addMetric("upload_hls_to_s3", "all", () -> uploadEncodedVideoToS3( jobPath + "/encoded" , encodedPrefix));
 
             log.info("All videos encoded and uploaded to S3");
 
@@ -215,6 +219,23 @@ public class EncodingService {
             log.info("Cleaned up job directory: {}", jobDir);
         }catch(IOException e){
             log.warn("Failed to cleanup job directory: {}", jobDir, e);
+        }
+    }
+
+    private void addMetric(String step, String quality, ThrowingRunnable work) throws Exception {
+        Timer.Sample sample = Timer.start(meterRegistry);
+        String outcome = "success";
+        try {
+            work.run();
+        } catch (Exception e) {
+            outcome = "failure";
+            throw e;
+        } finally {
+            sample.stop(Timer.builder("pipeline.step.duration")
+                .tag("step", step)
+                .tag("quality", quality)
+                .tag("outcome", outcome)
+                .register(meterRegistry));
         }
     }
 }
