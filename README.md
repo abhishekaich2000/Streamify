@@ -27,6 +27,8 @@ Metrics are collected with Micrometer, scraped by Prometheus and shown in Grafan
 
 Run on a personal Mac with the standard `compose.yaml` (services run on the host). 3 videos uploaded and encoded, 0 failures.
 
+Code version for these results: tag [`v1-baseline`](https://github.com/abhishekaich2000/Streamify/releases/tag/v1-baseline). To get this code, run `git checkout v1-baseline`.
+
 ![Pipeline steps](docs/images/v1-pipeline-steps.png)
 
 | Step | v0 | v1 | Share of v1 |
